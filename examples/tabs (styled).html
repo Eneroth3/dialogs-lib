@@ -4,17 +4,16 @@
   <head>
     <meta charset="UTF-8" />
     <title>Tabs Example</title>
-    <!-- Load the required javascript files. -->
-    <script src="../modules/jquery-1.12.4.js"></script>
+    <!-- Load the required javascript files -->
     <script src="../modules/tabs.js"></script>
     <script>
       // Initialize the tabs when the document is ready.
-      $(document).ready(function() {
+      document.addEventListener("DOMContentLoaded", () => {
         dlgInitTabInterface( {
           // Specify tab container.
-          tabElement: $('.dlg-tabs')[0],
+          tabElement: document.querySelector('.dlg-tabs'),
           // Specify content container.
-          tabContentElement: $('.dlg-tabs-content')[0],
+          tabContentElement: document.querySelector('.dlg-tabs-content'),
           // Optionally specify start tab.
           //startIndex: 1,
           // Optionally specify callback function.

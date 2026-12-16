@@ -53,7 +53,6 @@ html = <<-HTML
     <head>
       <meta charset="UTF-8">
       <base href="#{base_dir}/" />
-      <script src="jquery-1.12.4.js"></script>
       <script src="controls.js"></script>
       <link rel="stylesheet" type="text/css" href="commit-order.css">
       <script src="commit-order.js"></script>
@@ -100,7 +99,6 @@ html = <<-HTML
     <head>
       <meta charset="UTF-8">
       <base href="#{base_dir}/" />
-      <script src="jquery-1.12.4.js"></script>
       <script src="controls.js"></script>
       <link rel="stylesheet" type="text/css" href="commit-order.css">
       <script src="commit-order.js"></script>

@@ -108,3 +108,7 @@ input[type=number] {
   opacity: 0.5;
   cursor: default;
 }
+
+body.alt-down .dlg-access-key {
+  text-decoration: underline;
+}

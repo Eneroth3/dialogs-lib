@@ -17,17 +17,19 @@ function dlgInitTabInterface( options ) {
   'use strict';
 
   var currentIndex = options['startIndex'] || 0
-  var tabs         = $(options['tabElement'])       .children();
-  var tabsContents = $(options['tabContentElement']).children();
+  var tabs         = options['tabElement'].children;
+  var tabsContents = options['tabContentElement'].children;
   var callback     = options['onSwitch'];
   var shortcuts    = !(options['initShortcuts'] === false);
 
   // Low level tab viewing
   function viewTab(index) {
-    tabs.removeClass('dlg-tab-selected')
-    tabsContents.removeClass('dlg-tab-content-selected')
-    tabs.eq(index).addClass('dlg-tab-selected')
-    tabsContents.eq(index).addClass('dlg-tab-content-selected')
+    Array.from(tabs).forEach((tab, i) => {
+      index == i ? tab.classList.add('dlg-tab-selected') : tab.classList.remove('dlg-tab-selected')
+    });
+    Array.from(tabsContents).forEach((tabsContent, i) => {
+      index == i ? tabsContent.classList.add('dlg-tab-content-selected') : tabsContent.classList.remove('dlg-tab-content-selected')
+    });
   }
   viewTab(currentIndex);
 
@@ -38,21 +40,19 @@ function dlgInitTabInterface( options ) {
     currentIndex = index;
   }
 
-  tabs.each(function() {
-    this.onclick = function() {
-      var index = tabs.index(this);
-      switchTab(index);
-    }
+   Array.from(tabs).forEach((tab, index) => {
+    let i = index;
+    tab.addEventListener('click', ()=> { switchTab(i); });
   });
 
   if (shortcuts) {
-    $(document).keydown(function(e) {
-      if (e.key != 'Tab') return;
-      if (!e.ctrlKey) return;
-      var index = currentIndex + (e.shiftKey ? -1 : 1);
+    document.addEventListener('keydown', (event) => {
+      if (event.key != 'Tab') return;
+      if (!event.ctrlKey) return;
+      var index = currentIndex + (event.shiftKey ? -1 : 1);
       index = ((index % tabs.length) + tabs.length) % tabs.length;
       switchTab(index);
-      e.preventDefault();
+      event.preventDefault();
       return false;
     });
   }

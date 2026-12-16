@@ -16,11 +16,16 @@ function dlgInitControls( options ) {
    * @return {HTMLElement}
    */
   function labelNode(control) {
-    var c = $(control)
-    var label = $("label[for='"+c.attr('id')+"']");
-    if (label.length == 0) label = c.closest('label');
+    var label = document.querySelector("label[for='"+control.id+"']");
+    if (label) return label;
 
-    return (label.length == 0) ? c.context : label[0];
+    label = control.closest('label');
+    if (label) return label;
+
+    var labels = control.labels;
+    if (labels.length < 0) return labels[0];
+
+    return control;
   }
 
   /*
@@ -70,20 +75,19 @@ function dlgInitControls( options ) {
    * @param {HTMLElement} control
    */
   function initAccessKey(control) {
-    var accessKey = control.attr('data-access-key');
+    var accessKey = control.dataset.accessKey;
     var label = labelNode(control);
-    var textNodes = $.grep(label.childNodes, function(n) {
-      return n.nodeType == Node.TEXT_NODE
-    });
-    if (textNodes.length < 1) return;
+    var childNodes = label.childNodes;
 
     var match = false;
-    for ( var i=0, l=textNodes.length; i < l; i++ ) {
-      var textNode = textNodes[i];
+    for (var i=0, l=childNodes.length; i < l; i++) {
+      var childNode = childNodes[i];
+      if (childNode.nodeType != Node.TEXT_NODE) continue
+
       var akNode = document.createElement('span');
       akNode.className = 'dlg-access-key';
       if (wrapText(
-          textNode,
+          childNode,
           RegExp('^([^'+accessKey+']*)('+accessKey+')(.*)', 'i'),
           akNode
         )
@@ -93,36 +97,37 @@ function dlgInitControls( options ) {
       }
     }
     if (!match)
-      console.warn('No access key \''+accessKey+'\' found in label \''+textNode.nodeValue+'\'.')
+      console.warn('No access key \''+accessKey+'\' found in label text')
   }
 
   /*
    * Initialize all access keys in document.
    */
   function initAccessKeys() {
-    $('[data-access-key]').each(function() {
-      initAccessKey($(this));
+    document.querySelectorAll('[data-access-key]').forEach(function(e) {
+      initAccessKey(e);
     });
 
-    $(document).keydown(function(e) {
-      if (e.key != 'Alt') return;
-      $('.dlg-access-key').css('text-decoration', 'underline');
+    document.addEventListener('keydown', (event) => {
+      if (event.key != 'Alt') return;
+      document.body.classList.add('alt-down');
+      event.preventDefault();
     });
 
-    $(document).keyup(function(e) {
-      if (e.key != 'Alt') return;
-      $('.dlg-access-key').css('text-decoration', '');
-      e.preventDefault();
+    document.addEventListener('keyup', (event) => {
+      if (event.key != 'Alt') return;
+      document.body.classList.remove('alt-down');
+      event.preventDefault();
     });
 
     // TODO: Stop super annoying bing sound on Alt keydown in HtmlDialog.
-    $(document).keydown(function(e) {
-      if (!e.altKey) return;
-      var control = $('[data-access-key="'+e.key+'"]')[0]
+    document.addEventListener('keydown', (event) => {
+      if (!event.altKey) return;
+      var control = document.querySelector('[data-access-key="'+CSS.escape(event.key)+'"]');
       if (!control) return;
 
       activateControl(control);
-      e.preventDefault();
+      event.preventDefault();
     });
   }
 
@@ -131,38 +136,39 @@ function dlgInitControls( options ) {
    * Warn if callback method is missing.
    */
   function assignCallbacks() {
-    $('[class*="dlg-callback-"]').each(function() {
-      var control = $(this).context;
+    const elements = document.getElementsByTagName('*');
+    for (let i=0, l=elements.length; i < l; i++) {
+      let element = elements[i];
 
       // If an onclick attribute is already defined for the element,
       // don't attach a new one.
       // This is the case when the developer wants to call their custom
       // callback, that e.g. sends some form data too.
       // REVIEW: Should perhaps also detect event listeners here?
-      if (control.getAttribute('onclick')) return;
+      if (element.getAttribute('onclick')) continue;
 
-      var action = control.className.match(/dlg-callback-(\S+)/)[1];
-      var func = sketchup[action];
+      let matches = element.className.match(/dlg-callback-(\S+)/)
+      if (!matches) continue;
+
+      let action = matches[1];
+      let func = sketchup[action];
       if (typeof func === 'function') {
-        console.log('Assign SU callback \''+action+'\' to control \''+control+'\'.')
-        // Wrap callback in anonymous method to prevent event from being sent
-        // as parameter. This seemed to cause infinite loop as it froze the
-        // dialog.
+        console.log('Assign SU callback \''+action+'\' to control \''+element+'\'.')
         // TODO: Maybe send hash of data in all named fields? If so, document
         // how to get vars into fields in the first palce.
-        $(control).click( { func: func }, function(e) { func() });
+        element.addEventListener('click', func);
       } else {
         console.warn('Missing SU callback \''+action+'\'.');
       }
-    });
+    }
   }
 
   /*
    * Assign shortcuts to document.
    */
   function assignShortcuts() {
-    $(document).keydown(function(e) {
-      switch (e.key) {
+    document.addEventListener('keydown', (event) => {
+      switch (event.key) {
         case 'Enter':
           // For following focused elements Enter should not be used as
           // shortcut for "submitting" the dialog.
@@ -175,24 +181,24 @@ function dlgInitControls( options ) {
           // Enter is only be used as shortcut for the control that is
           // explicitly the default action. It's up to the extensiond eveloper
           // to add this to Ok, Yes and Close for each individual dialog.
-          var control = $('.dlg-default-action')[0];
+          var control = document.querySelector('.dlg-default-action');
           if (control) activateControl(control);
           break;
         case 'Escape':
-          var control = $('.dlg-callback-cancel')[0];
-          control = control || $('.dlg-callback-no')[0];
-          control = control || $('.dlg-callback-ok')[0];
-          control = control || $('.dlg-callback-close')[0];
+          var control = document.querySelector('.dlg-callback-cancel');
+          control = control || document.querySelector('.dlg-callback-no');
+          control = control || document.querySelector('.dlg-callback-ok'); // TODO: Esc should NEVER be the affirmative option
+          control = control || document.querySelector('.dlg-callback-close');
           if (control) activateControl(control);
           break;
         case 'F1':
-          var control = $('.dlg-callback-help')[0];
+          var control = document.querySelector('.dlg-callback-help');
           if (control) activateControl(control);
           break;
         default:
           return;
       }
-      e.preventDefault();
+      event.preventDefault();
     });
   }
 
@@ -206,7 +212,9 @@ function dlgInitControls( options ) {
     if (!options.hasOwnProperty('assignShortcuts') || options['assignShortcuts']) {
       assignShortcuts();
     }
-    $('.dlg-default-action').focus();
+
+    var defaults = document.getElementsByClassName('dlg-default-action');
+    if (defaults.length > 0) defaults[0].focus();
   }
 
   initControls(options);
