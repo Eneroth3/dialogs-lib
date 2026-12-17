@@ -186,9 +186,6 @@ function dlgInitControls( options ) {
           break;
         case 'Escape':
           var control = document.querySelector('.dlg-callback-cancel');
-          control = control || document.querySelector('.dlg-callback-no');
-          control = control || document.querySelector('.dlg-callback-ok'); // TODO: Esc should NEVER be the affirmative option
-          control = control || document.querySelector('.dlg-callback-close');
           if (control) activateControl(control);
           break;
         case 'F1':
